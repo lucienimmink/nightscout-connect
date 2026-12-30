@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # There are no tests yet: this checks that the packages install, and that
+  # every module still loads with them.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - run: npm ci --ignore-scripts
+      - name: Load every module
+        run: |
+          for file in index.js $(git ls-files 'lib/*.js' 'commands/*.js'); do
+            echo "$file"
+            node -e 'require(require("node:path").resolve(process.argv[1]))' "$file"
+          done
+      - run: node bin/nightscout-connect --help
